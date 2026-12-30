@@ -3,7 +3,7 @@
 <p align="center"><b>An AI debugging workbench that turns a failing Python test into a verified patch and a draft pull request.</b></p>
 
 <p align="center">
-  <a href="https://github.com/veereshawaralli/IRONCLAD/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/veereshawaralli/IRONCLAD/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/veereshawaralli/DebugX/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/veereshawaralli/DebugX/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white">
   <img alt="Next.js 15" src="https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white">
@@ -120,7 +120,7 @@ Every agent transition is recorded in an immutable event log. Reconnecting clien
 You need Python 3.12+, Node.js 22+ and Git.
 
 ```bash
-git clone https://github.com/veereshawaralli/IRONCLAD.git DebugX
+git clone https://github.com/veereshawaralli/DebugX.git
 cd DebugX
 python3 start.py        # Windows: py -3.12 start.py
 ```
@@ -238,7 +238,7 @@ Optional `DEBUGX_OTLP_ENDPOINT` exports agent spans using the run ID as trace ID
 Requirements: Python 3.12+, Node.js 22+, Git. Actual code verification also requires Docker.
 
 ```bash
-git clone https://github.com/veereshawaralli/IRONCLAD.git DebugX
+git clone https://github.com/veereshawaralli/DebugX.git
 cd DebugX
 python -m venv .venv
 # Windows PowerShell: .venv\Scripts\Activate.ps1

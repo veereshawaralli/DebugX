@@ -36,7 +36,7 @@ Start the API with the same `DEBUGX_DB` and `DEBUGX_REPO`. `start.py` already do
 Use a Linux VM with Docker Engine (Hetzner, DigitalOcean, Azure, EC2, or another provider you control). Install Docker Engine and the Compose plugin. Open firewall ports 22, 80, and 443 only. Do not publish port 8000 on a public interface. [compose.yml](../compose.yml) already publishes the API as `127.0.0.1:8000:8000`.
 
 ```bash
-git clone https://github.com/veereshawaralli/IRONCLAD.git DebugX
+git clone https://github.com/veereshawaralli/DebugX.git
 cd DebugX
 cp .env.example .env
 ```

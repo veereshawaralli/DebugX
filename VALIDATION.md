@@ -18,7 +18,7 @@
 
 The acceptance workflow for commit `9a8756f2154209297caeebb36c90ecc22c62ac5d` passed backend, frontend and live service/Docker/load jobs:
 
-https://github.com/veereshawaralli/IRONCLAD/actions/runs/42791712613
+https://github.com/veereshawaralli/DebugX/actions/runs/42791712613
 
 Later release fixes must also pass the current workflow; this recorded link is specific to the commit above, not a claim about an untested commit.
 
