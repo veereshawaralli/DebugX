@@ -1,13 +1,13 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from ironclad.api import create_app
+from debugx.api import create_app
 
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("IRONCLAD_DB", str(tmp_path / "api.db"))
-    monkeypatch.setenv("IRONCLAD_ADMIN_TOKEN", "test-token-01234567890123456789")
+    monkeypatch.setenv("DEBUGX_DB", str(tmp_path / "api.db"))
+    monkeypatch.setenv("DEBUGX_ADMIN_TOKEN", "test-token-01234567890123456789")
     with TestClient(create_app()) as c:
         yield c
 
@@ -19,7 +19,18 @@ def auth(client):
         ).status_code
         == 200
     )
-    return {"X-Ironclad-Intent": "dashboard"}
+    return {"X-Debugx-Intent": "dashboard"}
+
+
+def test_healthz_is_public_and_api_health_requires_a_session(client):
+    probe = client.get("/healthz")
+    assert probe.status_code == 200
+    assert probe.json() == {"status": "ok"}
+    assert client.get("/api/health").status_code == 401
+    auth(client)
+    body = client.get("/api/health").json()
+    assert body["service"] == "operational"
+    assert "model_configured" in body
 
 
 def test_auth_and_csrf(client):
@@ -78,8 +89,8 @@ def test_webhook_signature_and_deduplication(client, monkeypatch):
     import hmac
     import json
 
-    monkeypatch.setenv("IRONCLAD_WEBHOOK_SECRET", "signing-secret-0123456789012345")
-    monkeypatch.setenv("IRONCLAD_GITHUB_REPO", "example/repo")
+    monkeypatch.setenv("DEBUGX_WEBHOOK_SECRET", "signing-secret-0123456789012345")
+    monkeypatch.setenv("DEBUGX_GITHUB_REPO", "example/repo")
     body = json.dumps(
         {
             "repository": {"full_name": "example/repo"},
@@ -110,7 +121,7 @@ def test_webhook_signature_and_deduplication(client, monkeypatch):
 def test_metrics_and_simulation_publication_blocked(client):
     headers = auth(client)
     rid = client.post("/api/demo", headers=headers).json()["id"]
-    assert "ironclad_incidents 1" in client.get("/api/metrics").text
+    assert "debugx_incidents 1" in client.get("/api/metrics").text
     assert (
         client.post(
             "/api/runs/" + rid + "/approve", headers=headers, json={"confirmed": True}
@@ -138,9 +149,9 @@ def test_paginated_history(client):
 
 def test_logout_revokes_server_session(client):
     headers = auth(client)
-    old = client.cookies["ironclad_session"]
+    old = client.cookies["debugx_session"]
     assert client.post("/api/logout", headers=headers).status_code == 200
-    client.cookies.set("ironclad_session", old)
+    client.cookies.set("debugx_session", old)
     assert client.get("/api/runs").status_code == 401
 
 

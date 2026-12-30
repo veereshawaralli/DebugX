@@ -5,6 +5,7 @@ import {render,screen,waitFor,cleanup,fireEvent} from '@testing-library/react';
 import axe from 'axe-core';
 import Dashboard from '../app/page';
 
+HTMLCanvasElement.prototype.getContext=(()=>null) as never;
 afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals()});
 const run={id:'0123456789abcdef0123456789abcdef',summary:'ZeroDivisionError in average',status:'report',steps:8,mode:'simulation',reserved_usd:0,created_at:'2026-11-10T00:00:00Z'};
 function mockApi(){
@@ -26,13 +27,13 @@ test('login is labelled and rejects missing server authentication',async()=>{
  vi.stubGlobal('fetch',vi.fn(async()=>({ok:false,json:async()=>({detail:'Sign in required'})})));
  render(<Dashboard/>);
  expect(screen.getByLabelText('Installation access token')).toBeTruthy();
- expect(screen.getByRole('button',{name:/enter mission control/i})).toBeTruthy();
+ expect(screen.getByRole('button',{name:/sign in/i})).toBeTruthy();
  await audit();
 });
 
 test('overview, settings and knowledge have no automated accessibility violations',async()=>{
  mockApi();render(<Dashboard/>);
- await screen.findByRole('heading',{name:'Your code. Under watch.'});
+ await screen.findByRole('heading',{name:'Overview'});
  await audit();
  fireEvent.click(screen.getByRole('button',{name:/^Settings$/}));
  await screen.findByText('Execution guardrails');
@@ -44,7 +45,7 @@ test('overview, settings and knowledge have no automated accessibility violation
 
 test('command palette supports Escape and restores focus',async()=>{
  mockApi();render(<Dashboard/>);
- await screen.findByRole('heading',{name:'Your code. Under watch.'});
+ await screen.findByRole('heading',{name:'Overview'});
  const trigger=screen.getByRole('button',{name:/Quick navigation/});
  trigger.focus();fireEvent.click(trigger);
  const dialog=await screen.findByRole('dialog',{name:'Quick navigation'});
@@ -56,7 +57,7 @@ test('command palette supports Escape and restores focus',async()=>{
 
 test('new incident form traps focus and has a named log field',async()=>{
  mockApi();render(<Dashboard/>);
- await screen.findByRole('heading',{name:'Your code. Under watch.'});
+ await screen.findByRole('heading',{name:'Overview'});
  fireEvent.click(screen.getByRole('button',{name:/New incident/}));
  const dialog=await screen.findByRole('dialog',{name:'Submit an incident'});
  expect(screen.getByLabelText('Failure log / stack trace')).toBeTruthy();
@@ -69,14 +70,21 @@ test('new incident form traps focus and has a named log field',async()=>{
 
 test('small theme text meets WCAG AA contrast on its surface',()=>{
  const css=readFileSync('app/globals.css','utf8');
- const token=(name:string)=>{const value=css.match(new RegExp('--'+name+':(#[0-9a-f]{6})'));if(!value)throw Error(name);return value[1]};
+ let scope=css;const token=(name:string)=>{const value=scope.match(new RegExp('--'+name+':\\s*(#[0-9a-fA-F]{6})'));if(!value)throw Error(name);return value[1]};
  const luminance=(hex:string)=>{const v=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);return v[0]*.2126+v[1]*.7152+v[2]*.0722};
  const ratio=(a:string,b:string)=>{const values=[luminance(a),luminance(b)].sort((x,y)=>y-x);return (values[0]+.05)/(values[1]+.05)};
- for(const name of ['text','muted'])expect(ratio(token(name),token('surface'))).toBeGreaterThanOrEqual(4.5);
- for(const [selector,bg] of [['nav-label','#0d0f11'],['sequence','#111315']]){const color=css.match(new RegExp('\\.'+selector+'\\{[^}]*color:(#[0-9a-f]{6})'));expect(color).toBeTruthy();expect(ratio(color![1],bg)).toBeGreaterThanOrEqual(4.5)}
+ for(scope of [css,css.slice(css.indexOf('[data-theme="dark"]'))]){
+  for(const name of ['text','muted','accent-text'])expect(ratio(token(name),token('surface'))).toBeGreaterThanOrEqual(4.5);
+  expect(ratio(token('muted'),token('subtle'))).toBeGreaterThanOrEqual(4.5);
+  for(const name of ['good','bad','warn','info'])expect(ratio(token(name),token(name+'-soft')),name).toBeGreaterThanOrEqual(4.5);
+  expect(ratio(token('accent-text'),token('accent-soft'))).toBeGreaterThanOrEqual(4.5);
+  expect(ratio(token('on-accent'),token('accent'))).toBeGreaterThanOrEqual(4.5);
+  expect(ratio(token('on-btn'),token('btn'))).toBeGreaterThanOrEqual(4.5);
+  expect(ratio(token('text-2'),token('canvas'))).toBeGreaterThanOrEqual(4.5);
+ }
 });
 
-vi.mock('@tanstack/react-virtual',()=>({useVirtualizer:({count}:{count:number})=>({getVirtualItems:()=>Array.from({length:count},(_,index)=>({index,key:index,start:index*48,end:(index+1)*48})),getTotalSize:()=>count*48})}));
+vi.mock('@tanstack/react-virtual',()=>({useVirtualizer:({count}:{count:number})=>({getVirtualItems:()=>Array.from({length:count},(_,index)=>({index,key:index,start:index*64,end:(index+1)*64})),getTotalSize:()=>count*64})}));
 
 test('incident, replay and PR review remain accessible and block simulation publication',async()=>{
  const events=[
@@ -97,9 +105,9 @@ test('incident, replay and PR review remain accessible and block simulation publ
  const original=globalThis.fetch;
  vi.stubGlobal('fetch',vi.fn(async(input:string,options?:RequestInit)=>input.startsWith('/api/runs/')?{ok:true,json:async()=>({mode:'simulation',events})}:original(input,options)));
  render(<Dashboard/>);
- await screen.findByRole('heading',{name:'Your code. Under watch.'});
+ await screen.findByRole('heading',{name:'Overview'});
  fireEvent.click(screen.getByRole('button',{name:/ZeroDivisionError in average/}));
- await screen.findByText('Empty collection divides by zero');
+ await screen.findByText('Empty collection divides by zero',{selector:'.lead'});
  await waitFor(()=>expect((screen.getByRole('button',{name:/Approve & create draft PR/}) as HTMLButtonElement).disabled).toBe(true));
  await audit();
  fireEvent.click(screen.getByRole('button',{name:/^Replay$/}));

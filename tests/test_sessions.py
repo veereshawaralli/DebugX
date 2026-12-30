@@ -1,4 +1,4 @@
-from ironclad.sessions import Sessions
+from debugx.sessions import Sessions
 
 
 def test_expiry_revocation_and_key_rotation(tmp_path):

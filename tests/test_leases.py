@@ -3,8 +3,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from ironclad.schema import Agent, Message
-from ironclad.store import LeaseLost, Store
+from debugx.schema import Agent, Message
+from debugx.store import LeaseLost, Store
 
 
 def test_workers_claim_once(tmp_path):

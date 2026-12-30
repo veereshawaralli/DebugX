@@ -3,8 +3,8 @@ import hashlib
 
 import pytest
 
-from ironclad.github import GitHub
-from ironclad.schema import Proposal
+from debugx.github import GitHub
+from debugx.schema import Proposal
 
 
 class FakeGitHub(GitHub):
@@ -31,7 +31,7 @@ class FakeGitHub(GitHub):
             }
         if path == "/git/trees":
             return {"sha": "new-tree"}
-        if path.startswith("/git/ref/heads/ironclad"):
+        if path.startswith("/git/ref/heads/debugx"):
             raise ValueError("GitHub HTTP 404")
         if path == "/git/commits":
             return {"sha": "new-commit"}

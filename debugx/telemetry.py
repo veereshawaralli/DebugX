@@ -1,4 +1,4 @@
-"""Optional OTLP export; disabled unless IRONCLAD_OTLP_ENDPOINT is configured."""
+"""Optional OTLP export; disabled unless DEBUGX_OTLP_ENDPOINT is configured."""
 
 import os
 import time
@@ -10,7 +10,7 @@ _initialized = False
 
 def record(event: Message) -> None:
     global _initialized
-    endpoint = os.environ.get("IRONCLAD_OTLP_ENDPOINT")
+    endpoint = os.environ.get("DEBUGX_OTLP_ENDPOINT")
     if not endpoint:
         return
     from opentelemetry import trace
@@ -21,7 +21,7 @@ def record(event: Message) -> None:
 
     if not _initialized:
         provider = TracerProvider(
-            resource=Resource.create({"service.name": "ironclad"})
+            resource=Resource.create({"service.name": "debugx"})
         )
         provider.add_span_processor(
             BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint))
@@ -37,7 +37,7 @@ def record(event: Message) -> None:
         )
     )
     end = time.time_ns()
-    span = trace.get_tracer("ironclad.agents").start_span(
+    span = trace.get_tracer("debugx.agents").start_span(
         event.agent,
         context=trace.set_span_in_context(parent),
         start_time=end - event.duration_ms * 1000000,

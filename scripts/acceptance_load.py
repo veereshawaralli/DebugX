@@ -13,19 +13,19 @@ from pathlib import Path
 with tempfile.TemporaryDirectory() as temp:
     env = {
         **os.environ,
-        "IRONCLAD_ADMIN_TOKEN": secrets.token_urlsafe(32),
-        "IRONCLAD_DB": str(Path(temp) / "load.db"),
+        "DEBUGX_ADMIN_TOKEN": secrets.token_urlsafe(32),
+        "DEBUGX_DB": str(Path(temp) / "load.db"),
     }
     # Benchmark one installation without borrowing configured production services.
-    env.pop("IRONCLAD_DATABASE_URL", None)
-    env.pop("IRONCLAD_REDIS_URL", None)
+    env.pop("DEBUGX_DATABASE_URL", None)
+    env.pop("DEBUGX_REDIS_URL", None)
     with (Path(temp) / "server.log").open("w") as log:
         server = subprocess.Popen(
             [
                 sys.executable,
                 "-m",
                 "uvicorn",
-                "ironclad.api:create_app",
+                "debugx.api:create_app",
                 "--factory",
                 "--host",
                 "127.0.0.1",

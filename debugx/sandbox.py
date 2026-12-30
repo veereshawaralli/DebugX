@@ -11,7 +11,7 @@ from .redaction import redact
 from .repository import safe_file
 from .schema import Proposal, Verification
 
-IMAGE = "ironclad-sandbox:local"
+IMAGE = "debugx-sandbox:local"
 CHECK = r"""import json, pathlib, subprocess, xml.etree.ElementTree as ET
 r = subprocess.run(["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "--junitxml=/tmp/report.xml"], capture_output=True, text=True, timeout=45)
 failures = []
@@ -72,7 +72,7 @@ class DockerSandbox:
             raise ValueError(
                 "Docker is required for verification; host execution is forbidden"
             )
-        name = "ironclad-" + __import__("uuid").uuid4().hex
+        name = "debugx-" + __import__("uuid").uuid4().hex
         args = [
             "docker",
             "run",
@@ -127,9 +127,9 @@ class DockerSandbox:
         from .repository import render_patch
 
         render_patch(repo, proposal, 5)
-        parent = Path("/tmp/ironclad-sandboxes")
+        parent = Path("/tmp/debugx-sandboxes")
         parent.mkdir(exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix="ironclad-", dir=parent) as temp:
+        with tempfile.TemporaryDirectory(prefix="debugx-", dir=parent) as temp:
             scratch = Path(temp)
             # temp root must be traversable by container's non-root UID.
             scratch.chmod(0o755)

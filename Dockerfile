@@ -9,9 +9,9 @@ FROM python:3.12-slim
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends docker.io && rm -rf /var/lib/apt/lists/*
 COPY pyproject.toml README.md ./
-COPY ironclad/ ./ironclad/
+COPY debugx/ ./debugx/
 RUN pip install --no-cache-dir ".[production]"
 COPY --from=web /web/out ./web/out
 COPY examples/ ./examples/
 EXPOSE 8000
-CMD ["uvicorn","ironclad.api:create_app","--factory","--host","0.0.0.0","--port","8000"]
+CMD ["uvicorn","debugx.api:create_app","--factory","--host","0.0.0.0","--port","8000"]

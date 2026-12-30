@@ -14,8 +14,8 @@ from .schema import Proposal
 
 class GitHub:
     def __init__(self) -> None:
-        self.repo = os.environ["IRONCLAD_GITHUB_REPO"]
-        self.token = os.environ["IRONCLAD_GITHUB_TOKEN"]
+        self.repo = os.environ["DEBUGX_GITHUB_REPO"]
+        self.token = os.environ["DEBUGX_GITHUB_TOKEN"]
         self.failures = 0
         self.blocked_until = 0.0
 
@@ -34,7 +34,7 @@ class GitHub:
                     "Accept": "application/vnd.github+json",
                     "Content-Type": "application/json",
                     "X-GitHub-Api-Version": "2022-11-28",
-                    "User-Agent": "IRONCLAD",
+                    "User-Agent": "DebugX",
                 },
             )
             req.add_unredirected_header("Authorization", "Bearer " + self.token)
@@ -63,7 +63,7 @@ class GitHub:
         hashes: dict[str, str],
         report: dict[str, object],
     ) -> str:
-        branch = "ironclad/repair-" + rid
+        branch = "debugx/repair-" + rid
         owner = self.repo.split("/")[0]
         existing = self.request("GET", "/pulls?state=all&head=" + owner + ":" + branch)
         if existing:
@@ -74,7 +74,7 @@ class GitHub:
         tree = self.request("GET", "/git/commits/" + head)["tree"]["sha"]
         from pathlib import PurePosixPath
 
-        prefix = PurePosixPath(os.environ.get("IRONCLAD_REPO_SUBDIR", ""))
+        prefix = PurePosixPath(os.environ.get("DEBUGX_REPO_SUBDIR", ""))
         if prefix.is_absolute() or ".." in prefix.parts:
             raise ValueError("Unsafe repository subdirectory")
         texts: dict[str, str] = {}
@@ -114,7 +114,7 @@ class GitHub:
                 ],
             },
         )["sha"]
-        marker = "fix: " + proposal.summary + " [ironclad:" + rid + "]"
+        marker = "fix: " + proposal.summary + " [debugx:" + rid + "]"
         # A previous ambiguous attempt may already have created the repair branch.
         try:
             prior = self.request("GET", "/git/ref/heads/" + branch)

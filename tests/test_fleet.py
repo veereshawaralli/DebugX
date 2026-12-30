@@ -1,10 +1,10 @@
 from pathlib import Path
 from uuid import uuid4
 
-from ironclad.fleet import Fleet
-from ironclad.sandbox import DockerSandbox
-from ironclad.schema import FleetPolicy, Verification
-from ironclad.store import Store
+from debugx.fleet import Fleet
+from debugx.sandbox import DockerSandbox
+from debugx.schema import FleetPolicy, Verification
+from debugx.store import Store
 
 
 class FakeSandbox:
@@ -80,8 +80,8 @@ def test_terminal_run_is_not_executed_twice(tmp_path):
 
 
 def test_hosted_correction_uses_verifier_feedback(tmp_path, monkeypatch):
-    from ironclad.knowledge import retrieve
-    from ironclad.schema import Diagnosis, Proposal
+    from debugx.knowledge import retrieve
+    from debugx.schema import Diagnosis, Proposal
 
     evidence = next(
         e
@@ -135,7 +135,7 @@ def test_hosted_correction_uses_verifier_feedback(tmp_path, monkeypatch):
             )
 
     model = Model()
-    monkeypatch.setattr("ironclad.fleet.HostedModel", lambda *args, **kwargs: model)
+    monkeypatch.setattr("debugx.fleet.HostedModel", lambda *args, **kwargs: model)
     store = Store(tmp_path / "hosted.db")
     rid = uuid4().hex
     store.begin(

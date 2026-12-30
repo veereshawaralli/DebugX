@@ -18,7 +18,7 @@ class Dispatcher:
     def __init__(self, owner: str):
         self.owner = owner
         self.client: Any = None
-        url = os.environ.get("IRONCLAD_REDIS_URL")
+        url = os.environ.get("DEBUGX_REDIS_URL")
         if url:
             import redis
 
@@ -31,7 +31,7 @@ class Dispatcher:
                 )
                 try:
                     self.client.xgroup_create(
-                        "ironclad:jobs", "workers", id="0", mkstream=True
+                        "debugx:jobs", "workers", id="0", mkstream=True
                     )
                 except redis.ResponseError as exc:
                     if "BUSYGROUP" not in str(exc):
@@ -47,7 +47,7 @@ class Dispatcher:
 
         try:
             pending = self.client.xautoclaim(
-                "ironclad:jobs",
+                "debugx:jobs",
                 "workers",
                 self.owner,
                 min_idle_time=60000,
@@ -57,7 +57,7 @@ class Dispatcher:
             entries = pending[1]
             if not entries:
                 messages = self.client.xreadgroup(
-                    "workers", self.owner, {"ironclad:jobs": ">"}, count=10, block=250
+                    "workers", self.owner, {"debugx:jobs": ">"}, count=10, block=250
                 )
                 entries = messages[0][1] if messages else []
             return [str(mid) for mid, _ in entries]
@@ -70,7 +70,7 @@ class Dispatcher:
             import redis
 
             try:
-                self.client.xack("ironclad:jobs", "workers", *ids)
+                self.client.xack("debugx:jobs", "workers", *ids)
             except redis.RedisError:
                 pass
 
@@ -99,7 +99,7 @@ def process_one(path: Path, owner: str) -> bool:
         Fleet(store, DockerSandbox(policy.timeout_seconds)).execute(rid)
         store.finish(rid)
     except LeaseLost:
-        logging.getLogger("ironclad.worker").warning(
+        logging.getLogger("debugx.worker").warning(
             "Stale worker stopped without modifying the new owner state"
         )
     finally:
@@ -111,7 +111,7 @@ def process_one(path: Path, owner: str) -> bool:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    path = Path(os.environ.get("IRONCLAD_DB", ".ironclad/events.db"))
+    path = Path(os.environ.get("DEBUGX_DB", ".debugx/events.db"))
     owner = uuid4().hex
     import shutil
     import subprocess
@@ -121,7 +121,7 @@ def main() -> None:
         try:
             sandbox_ready = (
                 subprocess.run(
-                    ["docker", "image", "inspect", "ironclad-sandbox:local"],
+                    ["docker", "image", "inspect", "debugx-sandbox:local"],
                     capture_output=True,
                     timeout=5,
                     check=False,
@@ -143,7 +143,7 @@ def main() -> None:
             try:
                 announce()
             except Exception:  # noqa: BLE001 -- monitoring retries after temporary infrastructure failures
-                logging.getLogger("ironclad.worker").warning(
+                logging.getLogger("debugx.worker").warning(
                     "Worker health heartbeat temporarily unavailable"
                 )
             time.sleep(10)

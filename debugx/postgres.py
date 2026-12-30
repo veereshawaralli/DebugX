@@ -16,10 +16,10 @@ CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,status TEXT NOT NULL,ordinal
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS owner TEXT;
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS lease_until DOUBLE PRECISION;
 CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY,value TEXT NOT NULL);
-CREATE OR REPLACE FUNCTION ironclad_immutable_events() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION debugx_immutable_events() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN RAISE EXCEPTION 'append-only'; END $$;
 DROP TRIGGER IF EXISTS immutable_events_update ON events;
-CREATE TRIGGER immutable_events_update BEFORE UPDATE OR DELETE ON events FOR EACH ROW EXECUTE FUNCTION ironclad_immutable_events();
+CREATE TRIGGER immutable_events_update BEFORE UPDATE OR DELETE ON events FOR EACH ROW EXECUTE FUNCTION debugx_immutable_events();
 """
 
 

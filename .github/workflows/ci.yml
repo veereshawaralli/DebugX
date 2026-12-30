@@ -9,9 +9,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -e '.[dev,production]'
-      - run: python -m ruff check ironclad tests start.py scripts
-      - run: python -m mypy ironclad
-      - run: python -m pytest --cov=ironclad.engine --cov=ironclad.fleet --cov=ironclad.repository --cov-fail-under=80
+      - run: python -m ruff check debugx tests start.py scripts
+      - run: python -m mypy debugx
+      - run: python -m pytest --cov=debugx.engine --cov=debugx.fleet --cov=debugx.repository --cov-fail-under=80
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -37,12 +37,12 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_USER: ironclad
+          POSTGRES_USER: debugx
           POSTGRES_PASSWORD: ephemeral-ci-only
-          POSTGRES_DB: ironclad
+          POSTGRES_DB: debugx
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U ironclad"
+          --health-cmd "pg_isready -U debugx"
           --health-interval 5s --health-timeout 3s --health-retries 10
       redis:
         image: redis:7-alpine
@@ -55,9 +55,9 @@ jobs:
       - run: python -m pip install -e '.[dev,production]'
       - run: python -m pytest tests/test_services.py -q
         env:
-          IRONCLAD_TEST_POSTGRES: postgresql://ironclad:ephemeral-ci-only@localhost:5432/ironclad
-          IRONCLAD_TEST_REDIS: redis://localhost:6379/0
-      - run: docker build -f Dockerfile.sandbox -t ironclad-sandbox:local .
+          DEBUGX_TEST_POSTGRES: postgresql://debugx:ephemeral-ci-only@localhost:5432/debugx
+          DEBUGX_TEST_REDIS: redis://localhost:6379/0
+      - run: docker build -f Dockerfile.sandbox -t debugx-sandbox:local .
       - run: python scripts/smoke_docker.py
       - run: python scripts/acceptance_load.py
 
@@ -73,16 +73,16 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -e '.[dev,production]'
-      - run: docker build -f Dockerfile.sandbox -t ironclad-sandbox:local .
+      - run: docker build -f Dockerfile.sandbox -t debugx-sandbox:local .
       - name: Real hosted repair and draft PR
         run: python scripts/hosted_acceptance.py
         env:
-          IRONCLAD_API_KEY: ${{ secrets.IRONCLAD_API_KEY }}
-          IRONCLAD_API_URL: ${{ vars.IRONCLAD_API_URL || 'https://api.openai.com/v1/chat/completions' }}
-          IRONCLAD_MODEL: ${{ vars.IRONCLAD_MODEL }}
-          IRONCLAD_INPUT_USD_PER_MILLION: ${{ vars.IRONCLAD_INPUT_USD_PER_MILLION }}
-          IRONCLAD_OUTPUT_USD_PER_MILLION: ${{ vars.IRONCLAD_OUTPUT_USD_PER_MILLION }}
-          IRONCLAD_GITHUB_TOKEN: ${{ github.token }}
-          IRONCLAD_GITHUB_REPO: ${{ github.repository }}
-          IRONCLAD_REPO_SUBDIR: examples/broken_repo
-          IRONCLAD_ACCEPTANCE_APPROVE: '1'
+          DEBUGX_API_KEY: ${{ secrets.DEBUGX_API_KEY }}
+          DEBUGX_API_URL: ${{ vars.DEBUGX_API_URL || 'https://api.openai.com/v1/chat/completions' }}
+          DEBUGX_MODEL: ${{ vars.DEBUGX_MODEL }}
+          DEBUGX_INPUT_USD_PER_MILLION: ${{ vars.DEBUGX_INPUT_USD_PER_MILLION }}
+          DEBUGX_OUTPUT_USD_PER_MILLION: ${{ vars.DEBUGX_OUTPUT_USD_PER_MILLION }}
+          DEBUGX_GITHUB_TOKEN: ${{ github.token }}
+          DEBUGX_GITHUB_REPO: ${{ github.repository }}
+          DEBUGX_REPO_SUBDIR: examples/broken_repo
+          DEBUGX_ACCEPTANCE_APPROVE: '1'

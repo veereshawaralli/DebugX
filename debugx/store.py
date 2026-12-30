@@ -18,7 +18,7 @@ class Store:
         path.parent.mkdir(parents=True, exist_ok=True)
         self.fence: tuple[str, str] | None = None
         self.db: sqlite3.Connection | PostgresConnection
-        dsn = os.environ.get("IRONCLAD_DATABASE_URL")
+        dsn = os.environ.get("DEBUGX_DATABASE_URL")
         if dsn:
             self.db = PostgresConnection(dsn)
             return
@@ -66,7 +66,7 @@ class Store:
     def after_append(self, event: Message) -> None:
         import logging
 
-        logging.getLogger("ironclad.events").info(
+        logging.getLogger("debugx.events").info(
             json.dumps(
                 {
                     "run_id": event.run_id,
@@ -81,7 +81,7 @@ class Store:
         from .telemetry import record
 
         record(event)
-        redis_url = os.environ.get("IRONCLAD_REDIS_URL")
+        redis_url = os.environ.get("DEBUGX_REDIS_URL")
         if redis_url:
             import redis
 
@@ -96,7 +96,7 @@ class Store:
                     bus.publish(prior)
                 client.close()
             except redis.RedisError:
-                logging.getLogger("ironclad.events").warning(
+                logging.getLogger("debugx.events").warning(
                     "Redis relay unavailable; durable event log retained"
                 )
 
@@ -201,7 +201,7 @@ class Store:
         self.notify_queue(rid)
 
     def notify_queue(self, rid: str) -> None:
-        url = os.environ.get("IRONCLAD_REDIS_URL")
+        url = os.environ.get("DEBUGX_REDIS_URL")
         if url:
             import redis
 
@@ -209,7 +209,7 @@ class Store:
                 with redis.Redis.from_url(
                     url, socket_timeout=2, socket_connect_timeout=2
                 ) as client:
-                    client.xadd("ironclad:jobs", {"run_id": rid})
+                    client.xadd("debugx:jobs", {"run_id": rid})
             except redis.RedisError:
                 pass  # Durable SQL polling catches a crash/outage before notification.
 

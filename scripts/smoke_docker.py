@@ -3,10 +3,10 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from ironclad.fleet import Fleet
-from ironclad.sandbox import DockerSandbox
-from ironclad.schema import FleetPolicy
-from ironclad.store import Store
+from debugx.fleet import Fleet
+from debugx.sandbox import DockerSandbox
+from debugx.schema import FleetPolicy
+from debugx.store import Store
 
 with TemporaryDirectory() as temp:
     store = Store(Path(temp) / "events.db")

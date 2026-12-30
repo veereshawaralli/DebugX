@@ -1,8 +1,8 @@
 import asyncio
 
-from ironclad.schema import Agent, Message
-from ironclad.store import Store
-from ironclad.streaming import EventHub
+from debugx.schema import Agent, Message
+from debugx.store import Store
+from debugx.streaming import EventHub
 
 
 def test_shared_hub_replay_and_live_event(tmp_path):

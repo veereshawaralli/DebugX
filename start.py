@@ -36,26 +36,26 @@ def main() -> None:
             )
         else:
             run([npm, *command.split()], ROOT / "web")
-    state = ROOT / ".ironclad"
+    state = ROOT / ".debugx"
     state.mkdir(exist_ok=True)
     env = os.environ.copy()
     if (ROOT / ".env").exists():
         for line in (ROOT / ".env").read_text().splitlines():
             key, separator, value = line.partition("=")
-            if separator and key.strip().startswith("IRONCLAD_") and value.strip():
+            if separator and key.strip().startswith("DEBUGX_") and value.strip():
                 env[key.strip()] = value.strip().strip("\"'")
-    if not env.get("IRONCLAD_ADMIN_TOKEN"):
+    if not env.get("DEBUGX_ADMIN_TOKEN"):
         token_file = state / "admin-token"
         if not token_file.exists():
             token_file.write_text(secrets.token_urlsafe(32))
             token_file.chmod(0o600)
-        env["IRONCLAD_ADMIN_TOKEN"] = token_file.read_text().strip()
-    print("IRONCLAD: http://localhost:8000", flush=True)
-    print("Local access token:", env["IRONCLAD_ADMIN_TOKEN"], flush=True)
+        env["DEBUGX_ADMIN_TOKEN"] = token_file.read_text().strip()
+    print("DebugX: http://localhost:8000", flush=True)
+    print("Local access token:", env["DEBUGX_ADMIN_TOKEN"], flush=True)
     print("Keep this terminal open. Ctrl+C stops the application.", flush=True)
     with (state / "worker.log").open("a") as log:
         worker = subprocess.Popen(
-            [str(python), "-m", "ironclad.worker"],
+            [str(python), "-m", "debugx.worker"],
             cwd=ROOT,
             env=env,
             stdout=log,
@@ -66,7 +66,7 @@ def main() -> None:
                 str(python),
                 "-m",
                 "uvicorn",
-                "ironclad.api:create_app",
+                "debugx.api:create_app",
                 "--factory",
                 "--host",
                 "127.0.0.1",

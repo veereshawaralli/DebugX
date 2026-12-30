@@ -4,7 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ironclad.sandbox import CHECK
+from debugx.sandbox import CHECK
 
 
 def test_trusted_fixture_check_protocol(tmp_path):

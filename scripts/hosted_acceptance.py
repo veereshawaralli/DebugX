@@ -5,32 +5,32 @@ import tempfile
 from pathlib import Path
 from uuid import uuid4
 
-from ironclad.fleet import Fleet
-from ironclad.github import GitHub
-from ironclad.review import Review
-from ironclad.sandbox import DockerSandbox
-from ironclad.schema import FleetPolicy
-from ironclad.store import Store
+from debugx.fleet import Fleet
+from debugx.github import GitHub
+from debugx.review import Review
+from debugx.sandbox import DockerSandbox
+from debugx.schema import FleetPolicy
+from debugx.store import Store
 
 required = [
-    "IRONCLAD_API_KEY",
-    "IRONCLAD_MODEL",
-    "IRONCLAD_INPUT_USD_PER_MILLION",
-    "IRONCLAD_OUTPUT_USD_PER_MILLION",
-    "IRONCLAD_GITHUB_TOKEN",
-    "IRONCLAD_GITHUB_REPO",
+    "DEBUGX_API_KEY",
+    "DEBUGX_MODEL",
+    "DEBUGX_INPUT_USD_PER_MILLION",
+    "DEBUGX_OUTPUT_USD_PER_MILLION",
+    "DEBUGX_GITHUB_TOKEN",
+    "DEBUGX_GITHUB_REPO",
 ]
 missing = [name for name in required if not os.environ.get(name)]
 if missing:
     raise SystemExit("Acceptance blocked: configure " + ", ".join(missing))
-if os.environ.get("IRONCLAD_ACCEPTANCE_APPROVE") != "1":
+if os.environ.get("DEBUGX_ACCEPTANCE_APPROVE") != "1":
     raise SystemExit(
         "Acceptance publication must be explicitly enabled in the test environment"
     )
 with tempfile.TemporaryDirectory() as temp:
     store = Store(Path(temp) / "acceptance.db")
     rid = uuid4().hex
-    repo = Path(os.environ.get("IRONCLAD_REPO", "examples/broken_repo")).resolve()
+    repo = Path(os.environ.get("DEBUGX_REPO", "examples/broken_repo")).resolve()
     store.begin(
         rid,
         {

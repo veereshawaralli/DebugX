@@ -49,7 +49,7 @@ class EventHub:
                     batch = await asyncio.to_thread(self.read, rid, topic.cursor)
                 except Exception:  # noqa: BLE001 -- retain subscriptions across database outages
                     import logging
-                    logging.getLogger("ironclad.streaming").warning("Event store temporarily unavailable; replay will resume")
+                    logging.getLogger("debugx.streaming").warning("Event store temporarily unavailable; replay will resume")
                     await asyncio.sleep(.2)
                     continue
                 for event in batch:

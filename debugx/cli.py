@@ -8,9 +8,9 @@ from .store import Store
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="IRONCLAD · autonomous codebase guardian · phase 1"
+        description="DebugX · autonomous codebase guardian · phase 1"
     )
-    parser.add_argument("--db", type=Path, default=Path(".ironclad/events.db"))
+    parser.add_argument("--db", type=Path, default=Path(".debugx/events.db"))
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run")
     run.add_argument("--repo", type=Path, required=True)

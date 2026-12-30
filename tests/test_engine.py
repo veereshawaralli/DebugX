@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from ironclad.engine import Engine
-from ironclad.repository import render_patch, retrieve, safe_file
-from ironclad.schema import Guardrails, Proposal
-from ironclad.store import Store
+from debugx.engine import Engine
+from debugx.repository import render_patch, retrieve, safe_file
+from debugx.schema import Guardrails, Proposal
+from debugx.store import Store
 
 FIXTURES = Path(__file__).resolve().parents[1] / "examples"
 
@@ -129,10 +129,10 @@ def test_policy_validation():
 
 
 def test_hosted_budget_before_network(monkeypatch):
-    from ironclad.model import HostedModel
+    from debugx.model import HostedModel
 
-    monkeypatch.setenv("IRONCLAD_INPUT_USD_PER_MILLION", "100")
-    monkeypatch.setenv("IRONCLAD_OUTPUT_USD_PER_MILLION", "100")
+    monkeypatch.setenv("DEBUGX_INPUT_USD_PER_MILLION", "100")
+    monkeypatch.setenv("DEBUGX_OUTPUT_USD_PER_MILLION", "100")
     with pytest.raises(ValueError, match="budget"):
         HostedModel(2, 0.0001, 1200).generate(Proposal, "test")
 
@@ -144,17 +144,17 @@ def test_hosted_schema_retry_and_real_pipeline(setup, monkeypatch):
 
     repo, store, engine = setup
     for key, value in {
-        "IRONCLAD_INPUT_USD_PER_MILLION": "1",
-        "IRONCLAD_OUTPUT_USD_PER_MILLION": "1",
-        "IRONCLAD_MODEL": "mock-model",
-        "IRONCLAD_API_KEY": "mock-key",
+        "DEBUGX_INPUT_USD_PER_MILLION": "1",
+        "DEBUGX_OUTPUT_USD_PER_MILLION": "1",
+        "DEBUGX_MODEL": "mock-model",
+        "DEBUGX_API_KEY": "mock-key",
     }.items():
         monkeypatch.setenv(key, value)
     evidence = retrieve(repo, "ZeroDivisionError average", 24000)[0]
     responses = iter(
         [
             "invalid json",
-            __import__("ironclad.schema", fromlist=["Diagnosis"])
+            __import__("debugx.schema", fromlist=["Diagnosis"])
             .Diagnosis(
                 hypothesis="Empty input divides by zero",
                 confidence=0.9,
@@ -190,7 +190,7 @@ def test_hosted_schema_retry_and_real_pipeline(setup, monkeypatch):
 
 
 def test_redis_relay_idempotency(setup):
-    from ironclad.bus import RedisBus
+    from debugx.bus import RedisBus
 
     repo, store, engine = setup
     run_id = engine.start(repo, "ZeroDivisionError", "demo", Guardrails())

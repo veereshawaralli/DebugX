@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from ironclad.knowledge import bm25, retrieve
-from ironclad.schema import Evidence
+from debugx.knowledge import bm25, retrieve
+from debugx.schema import Evidence
 
 
 def test_bm25_relevant_first():

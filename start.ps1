@@ -16,7 +16,7 @@ try {
     npm run build
     if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed.' }
 } finally { Pop-Location }
-New-Item -ItemType Directory -Force '.ironclad' | Out-Null
+New-Item -ItemType Directory -Force '.debugx' | Out-Null
 if (Test-Path '.env') {
     foreach ($line in Get-Content '.env') {
         if ($line -match '^\s*([A-Z][A-Z0-9_]*)\s*=(.*)$') {
@@ -26,18 +26,18 @@ if (Test-Path '.env') {
         }
     }
 }
-if (-not $env:IRONCLAD_ADMIN_TOKEN) {
-    if (-not (Test-Path '.ironclad/admin-token')) {
-        & $python -c "import secrets,pathlib; pathlib.Path('.ironclad/admin-token').write_text(secrets.token_urlsafe(32))"
+if (-not $env:DEBUGX_ADMIN_TOKEN) {
+    if (-not (Test-Path '.debugx/admin-token')) {
+        & $python -c "import secrets,pathlib; pathlib.Path('.debugx/admin-token').write_text(secrets.token_urlsafe(32))"
     }
-    $env:IRONCLAD_ADMIN_TOKEN = (Get-Content '.ironclad/admin-token' -Raw).Trim()
+    $env:DEBUGX_ADMIN_TOKEN = (Get-Content '.debugx/admin-token' -Raw).Trim()
 }
-Write-Host 'IRONCLAD: http://localhost:8000' -ForegroundColor Green
-Write-Host ('Local access token: ' + $env:IRONCLAD_ADMIN_TOKEN)
+Write-Host 'DebugX: http://localhost:8000' -ForegroundColor Green
+Write-Host ('Local access token: ' + $env:DEBUGX_ADMIN_TOKEN)
 Write-Host 'Keep this terminal open. Press Ctrl+C to stop. Actual verification requires Docker.'
-$worker = Start-Process -FilePath $python -ArgumentList '-m','ironclad.worker' -PassThru -NoNewWindow -RedirectStandardOutput '.ironclad/worker.log' -RedirectStandardError '.ironclad/worker-error.log'
+$worker = Start-Process -FilePath $python -ArgumentList '-m','debugx.worker' -PassThru -NoNewWindow -RedirectStandardOutput '.debugx/worker.log' -RedirectStandardError '.debugx/worker-error.log'
 try {
-    & $python -m uvicorn ironclad.api:create_app --factory --host 127.0.0.1 --port 8000
+    & $python -m uvicorn debugx.api:create_app --factory --host 127.0.0.1 --port 8000
 } finally {
     if (-not $worker.HasExited) { Stop-Process -Id $worker.Id -ErrorAction SilentlyContinue }
 }

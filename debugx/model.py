@@ -25,8 +25,8 @@ class HostedModel:
         self.remaining = calls
         self.budget = budget
         self.max_tokens = max_tokens
-        self.input_rate = float(os.environ["IRONCLAD_INPUT_USD_PER_MILLION"])
-        self.output_rate = float(os.environ["IRONCLAD_OUTPUT_USD_PER_MILLION"])
+        self.input_rate = float(os.environ["DEBUGX_INPUT_USD_PER_MILLION"])
+        self.output_rate = float(os.environ["DEBUGX_OUTPUT_USD_PER_MILLION"])
         if not all(
             math.isfinite(rate) and rate > 0
             for rate in (self.input_rate, self.output_rate)
@@ -60,7 +60,7 @@ class HostedModel:
 
             body = json.dumps(
                 {
-                    "model": os.environ["IRONCLAD_MODEL"],
+                    "model": os.environ["DEBUGX_MODEL"],
                     "messages": [{"role": "user", "content": prompt}],
                     "max_tokens": self.max_tokens,
                     "temperature": 0,
@@ -68,7 +68,7 @@ class HostedModel:
             ).encode()
             request = urllib.request.Request(
                 os.environ.get(
-                    "IRONCLAD_API_URL", "https://api.openai.com/v1/chat/completions"
+                    "DEBUGX_API_URL", "https://api.openai.com/v1/chat/completions"
                 ),
                 data=body,
                 headers={
@@ -76,7 +76,7 @@ class HostedModel:
                 },
             )
             request.add_unredirected_header(
-                "Authorization", "Bearer " + os.environ["IRONCLAD_API_KEY"]
+                "Authorization", "Bearer " + os.environ["DEBUGX_API_KEY"]
             )
 
             def perform(req: urllib.request.Request = request) -> object:

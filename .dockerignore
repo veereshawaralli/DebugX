@@ -1,6 +1,6 @@
 .git
 .env
-.ironclad
+.debugx
 .sentinel
 node_modules
 web/node_modules

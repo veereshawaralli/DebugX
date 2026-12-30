@@ -1,6 +1,6 @@
 import pytest
 
-from ironclad.schema import Agent, Message
+from debugx.schema import Agent, Message
 
 
 def test_agent_span_uses_run_trace_id(monkeypatch):
@@ -12,12 +12,12 @@ def test_agent_span_uses_run_trace_id(monkeypatch):
         InMemorySpanExporter,
     )
 
-    from ironclad import telemetry
+    from debugx import telemetry
 
     provider = TracerProvider()
     exporter = InMemorySpanExporter()
     provider.add_span_processor(SimpleSpanProcessor(exporter))
-    monkeypatch.setenv("IRONCLAD_OTLP_ENDPOINT", "http://127.0.0.1:4318/v1/traces")
+    monkeypatch.setenv("DEBUGX_OTLP_ENDPOINT", "http://127.0.0.1:4318/v1/traces")
     monkeypatch.setattr(telemetry, "_initialized", True)
     monkeypatch.setattr(trace, "get_tracer", provider.get_tracer)
     rid = "0123456789abcdef0123456789abcdef"

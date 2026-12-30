@@ -43,7 +43,7 @@ class Login(BaseModel):
 
 
 def create_app() -> FastAPI:
-    db = Path(os.environ.get("IRONCLAD_DB", ".ironclad/events.db"))
+    db = Path(os.environ.get("DEBUGX_DB", ".debugx/events.db"))
     hub = EventHub(db)
 
     @asynccontextmanager
@@ -54,28 +54,32 @@ def create_app() -> FastAPI:
         finally:
             await hub.stop()
 
-    app = FastAPI(title="IRONCLAD", version="1.0.0", lifespan=lifespan)
-    repo = Path(os.environ.get("IRONCLAD_REPO", "examples/broken_repo")).resolve()
-    secret = os.environ.get("IRONCLAD_ADMIN_TOKEN", "")
+    app = FastAPI(title="DebugX", version="1.0.0", lifespan=lifespan)
+    repo = Path(os.environ.get("DEBUGX_REPO", "examples/broken_repo")).resolve()
+    secret = os.environ.get("DEBUGX_ADMIN_TOKEN", "")
     if len(secret) < 24:
-        raise RuntimeError("Set IRONCLAD_ADMIN_TOKEN to at least 24 random characters")
+        raise RuntimeError("Set DEBUGX_ADMIN_TOKEN to at least 24 random characters")
     sessions = Sessions(db, secret)
 
     def store() -> Store:
         return Store(db)
 
     def authenticate(request: Request) -> None:
-        if not sessions.valid(request.cookies.get("ironclad_session", "")):
+        if not sessions.valid(request.cookies.get("debugx_session", "")):
             raise HTTPException(401, "Sign in required")
         if (
             request.method not in {"GET", "HEAD"}
-            and request.headers.get("X-Ironclad-Intent") != "dashboard"
+            and request.headers.get("X-Debugx-Intent") != "dashboard"
         ):
             raise HTTPException(403, "Missing request intent")
 
     from .http_limits import BodyLimit
 
     app.add_middleware(BodyLimit, max_bytes=1000000)
+
+    @app.get("/healthz")
+    def healthz() -> dict[str, str]:
+        return {"status": "ok"}
 
     failures: dict[str, list[float]] = {}
 
@@ -93,19 +97,19 @@ def create_app() -> FastAPI:
             raise HTTPException(401, "Invalid access token")
         failures.pop(address, None)
         response.set_cookie(
-            "ironclad_session",
+            "debugx_session",
             sessions.issue(),
             httponly=True,
             samesite="strict",
-            secure=os.environ.get("IRONCLAD_SECURE_COOKIE") == "1",
+            secure=os.environ.get("DEBUGX_SECURE_COOKIE") == "1",
             max_age=28800,
         )
         return {"ok": True}
 
     @app.post("/api/logout", dependencies=[Depends(authenticate)])
     def logout(response: Response, request: Request) -> dict[str, bool]:
-        sessions.revoke(request.cookies.get("ironclad_session", ""))
-        response.delete_cookie("ironclad_session")
+        sessions.revoke(request.cookies.get("debugx_session", ""))
+        response.delete_cookie("debugx_session")
         return {"ok": True}
 
     @app.get("/api/health", dependencies=[Depends(authenticate)])
@@ -119,7 +123,7 @@ def create_app() -> FastAPI:
             "service": "operational",
             **state,
             "repository": repo.name,
-            "model_configured": bool(os.environ.get("IRONCLAD_API_KEY")),
+            "model_configured": bool(os.environ.get("DEBUGX_API_KEY")),
             "version": "1.0.0",
         }
 
@@ -173,7 +177,7 @@ def create_app() -> FastAPI:
     @app.websocket("/api/runs/{rid}/stream")
     async def stream(ws: WebSocket, rid: str, after: int = 0) -> None:
         if not await asyncio.to_thread(
-            sessions.valid, ws.cookies.get("ironclad_session", "")
+            sessions.valid, ws.cookies.get("debugx_session", "")
         ):
             await ws.close(code=4401)
             return
@@ -219,7 +223,7 @@ def create_app() -> FastAPI:
                             waiting.cancel()
                 except TimeoutError:
                     if not await asyncio.to_thread(
-                        sessions.valid, ws.cookies.get("ironclad_session", "")
+                        sessions.valid, ws.cookies.get("debugx_session", "")
                     ):
                         await ws.close(code=4401)
                         return
@@ -310,7 +314,7 @@ def create_app() -> FastAPI:
                             "path": "stats.py",
                             "start_line": 1,
                             "end_line": 3,
-                            "text": "return sum(values) / len(values)",
+                            "text": "def average(values: list[float]) -> float:\n    \"\"\"Return the mean; empty input must return 0.0.\"\"\"\n    return sum(values) / len(values)",
                         }
                     ],
                 },
@@ -319,8 +323,8 @@ def create_app() -> FastAPI:
                 Agent.SURGEON,
                 "proposal",
                 {
-                    "summary": "Handle empty input",
-                    "diff": "--- a/stats.py\n+++ b/stats.py\n@@ -1,3 +1,5 @@\n def average(values):\n+    if not values:\n+        return 0.0\n     return sum(values) / len(values)\n",
+                    "summary": "Return early on empty input",
+                    "diff": "--- a/stats.py\n+++ b/stats.py\n@@ -1,3 +1,5 @@\n def average(values: list[float]) -> float:\n     \"\"\"Return the mean; empty input must return 0.0.\"\"\"\n+    if not values:\n+        return None\n     return sum(values) / len(values)\n",
                     "attempt": 1,
                 },
             ),
@@ -338,7 +342,7 @@ def create_app() -> FastAPI:
                 Agent.DIAGNOSTICIAN,
                 "diagnosis",
                 {
-                    "hypothesis": "Reflect on the failed assertion and enforce the documented zero-result contract.",
+                    "hypothesis": "The docstring requires 0.0 for empty input, so returning None still fails test_empty.",
                     "confidence": 0.99,
                     "evidence": [],
                     "attempt": 2,
@@ -348,8 +352,8 @@ def create_app() -> FastAPI:
                 Agent.SURGEON,
                 "proposal",
                 {
-                    "summary": "Preserve empty-input contract",
-                    "diff": "--- a/stats.py\n+++ b/stats.py\n@@ -1,3 +1,5 @@\n def average(values):\n+    if not values:\n+        return 0.0\n     return sum(values) / len(values)\n",
+                    "summary": "Return 0.0 for empty input",
+                    "diff": "--- a/stats.py\n+++ b/stats.py\n@@ -1,3 +1,5 @@\n def average(values: list[float]) -> float:\n     \"\"\"Return the mean; empty input must return 0.0.\"\"\"\n+    if not values:\n+        return 0.0\n     return sum(values) / len(values)\n",
                     "attempt": 2,
                 },
             ),
@@ -424,7 +428,7 @@ def create_app() -> FastAPI:
     async def webhook(request: Request) -> dict[str, object]:
         import json
 
-        signing = os.environ.get("IRONCLAD_WEBHOOK_SECRET", "")
+        signing = os.environ.get("DEBUGX_WEBHOOK_SECRET", "")
         if len(signing) < 24:
             raise HTTPException(503, "Webhook signing secret not configured")
         raw = await request.body()
@@ -444,7 +448,7 @@ def create_app() -> FastAPI:
         except (ValueError, TypeError):
             raise HTTPException(422, "Invalid webhook JSON") from None
         if payload.get("repository", {}).get("full_name") != os.environ.get(
-            "IRONCLAD_GITHUB_REPO"
+            "DEBUGX_GITHUB_REPO"
         ):
             raise HTTPException(403, "Webhook repository outside configured scope")
         if (
@@ -496,13 +500,13 @@ def create_app() -> FastAPI:
             text = (
                 "\n".join(
                     [
-                        "# TYPE ironclad_incidents gauge",
-                        f"ironclad_incidents {len(runs)}",
-                        f"ironclad_steps {len(events)}",
-                        f"ironclad_agent_duration_p95_ms {p95}",
-                        f"ironclad_reserved_usd {reserved}",
-                        f"ironclad_escalations {sum(r['status'] == 'escalated' for r in runs)}",
-                        f"ironclad_draft_prs {sum(e.kind == 'pull_request' for e in events)}",
+                        "# TYPE debugx_incidents gauge",
+                        f"debugx_incidents {len(runs)}",
+                        f"debugx_steps {len(events)}",
+                        f"debugx_agent_duration_p95_ms {p95}",
+                        f"debugx_reserved_usd {reserved}",
+                        f"debugx_escalations {sum(r['status'] == 'escalated' for r in runs)}",
+                        f"debugx_draft_prs {sum(e.kind == 'pull_request' for e in events)}",
                     ]
                 )
                 + "\n"

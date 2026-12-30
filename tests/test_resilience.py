@@ -4,7 +4,7 @@ from email.message import Message
 
 import pytest
 
-from ironclad.resilience import CircuitBreaker, ProviderError, request_with_backoff
+from debugx.resilience import CircuitBreaker, ProviderError, request_with_backoff
 
 
 def test_circuit_opens_and_recovers():
@@ -21,7 +21,7 @@ def test_circuit_opens_and_recovers():
 
 
 def test_http_retry_reserves_each_attempt(monkeypatch):
-    from ironclad import resilience
+    from debugx import resilience
 
     monkeypatch.setattr(resilience, "_model_circuit", CircuitBreaker())
     monkeypatch.setattr("time.sleep", lambda n: None)
@@ -39,7 +39,7 @@ def test_http_retry_reserves_each_attempt(monkeypatch):
 
 
 def test_timeout_not_repeated(monkeypatch):
-    from ironclad import resilience
+    from debugx import resilience
 
     monkeypatch.setattr(resilience, "_model_circuit", CircuitBreaker())
     calls = []
@@ -53,7 +53,7 @@ def test_timeout_not_repeated(monkeypatch):
 
 
 def test_nonfinite_budget_rejected():
-    from ironclad.schema import FleetPolicy
+    from debugx.schema import FleetPolicy
 
     with pytest.raises(ValueError):
         FleetPolicy(dollar_budget=float("inf"))

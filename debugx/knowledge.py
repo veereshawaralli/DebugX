@@ -45,23 +45,23 @@ def bm25(query: str, docs: list[Evidence]) -> list[int]:
 
 
 def embed(text: str, store: Store, rid: str, budget: float, calls: int) -> list[float]:
-    rate = float(os.environ["IRONCLAD_EMBEDDING_USD_PER_MILLION"])
+    rate = float(os.environ["DEBUGX_EMBEDDING_USD_PER_MILLION"])
     if not math.isfinite(rate) or rate <= 0:
         raise ValueError("Embedding price must be positive")
     store.reserve(rid, (len(text.encode()) + 512) * rate / 1000000, budget, calls)
     request = urllib.request.Request(
         os.environ.get(
-            "IRONCLAD_EMBEDDING_URL", "https://api.openai.com/v1/embeddings"
+            "DEBUGX_EMBEDDING_URL", "https://api.openai.com/v1/embeddings"
         ),
         data=json.dumps(
-            {"model": os.environ["IRONCLAD_EMBEDDING_MODEL"], "input": text}
+            {"model": os.environ["DEBUGX_EMBEDDING_MODEL"], "input": text}
         ).encode(),
         headers={
             "Content-Type": "application/json",
         },
     )
     request.add_unredirected_header(
-        "Authorization", "Bearer " + os.environ["IRONCLAD_EMBEDDING_KEY"]
+        "Authorization", "Bearer " + os.environ["DEBUGX_EMBEDDING_KEY"]
     )
     with urllib.request.urlopen(request, timeout=30) as response:
         result = json.load(response)
@@ -75,8 +75,8 @@ class VectorIndex:
     def __init__(self) -> None:
         import psycopg
 
-        self.db = psycopg.connect(os.environ["IRONCLAD_DATABASE_URL"], autocommit=True)
-        dims = int(os.environ.get("IRONCLAD_EMBEDDING_DIMENSIONS", "1536"))
+        self.db = psycopg.connect(os.environ["DEBUGX_DATABASE_URL"], autocommit=True)
+        dims = int(os.environ.get("DEBUGX_EMBEDDING_DIMENSIONS", "1536"))
         if not 1 <= dims <= 4096:
             raise ValueError("Invalid embedding dimensions")
         self.db.execute("CREATE EXTENSION IF NOT EXISTS vector")
@@ -135,8 +135,8 @@ def retrieve(
     ranked = bm25(query, docs)
     scores = {index: 1 / (60 + rank) for rank, index in enumerate(ranked, 1)}
     if (
-        os.environ.get("IRONCLAD_DATABASE_URL")
-        and os.environ.get("IRONCLAD_EMBEDDING_KEY")
+        os.environ.get("DEBUGX_DATABASE_URL")
+        and os.environ.get("DEBUGX_EMBEDDING_KEY")
         and store
     ):
         vector = embed(query, store, rid, budget, calls)

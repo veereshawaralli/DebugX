@@ -15,12 +15,12 @@ async def main(clients: int) -> None:
         base_url="http://127.0.0.1:8000", trust_env=False
     ) as http:
         response = await http.post(
-            "/api/login", json={"token": os.environ["IRONCLAD_ADMIN_TOKEN"]}
+            "/api/login", json={"token": os.environ["DEBUGX_ADMIN_TOKEN"]}
         )
         response.raise_for_status()
-        cookie = "ironclad_session=" + http.cookies["ironclad_session"]
+        cookie = "debugx_session=" + http.cookies["debugx_session"]
         response = await http.post(
-            "/api/demo", headers={"X-Ironclad-Intent": "dashboard"}
+            "/api/demo", headers={"X-Debugx-Intent": "dashboard"}
         )
         response.raise_for_status()
         rid = response.json()["id"]

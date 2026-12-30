@@ -1,4 +1,4 @@
-from ironclad.redaction import redact
+from debugx.redaction import redact
 
 
 def test_common_credentials_are_masked():

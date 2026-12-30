@@ -6,21 +6,21 @@ from uuid import uuid4
 
 import pytest
 
-from ironclad.schema import Agent, Message
-from ironclad.store import Store
+from debugx.schema import Agent, Message
+from debugx.store import Store
 
 
 @pytest.mark.skipif(
-    not os.environ.get("IRONCLAD_TEST_POSTGRES"),
+    not os.environ.get("DEBUGX_TEST_POSTGRES"),
     reason="Ephemeral PostgreSQL not configured",
 )
 def test_postgres_durability_and_vector_index(tmp_path, monkeypatch):
     import psycopg
 
-    from ironclad.knowledge import VectorIndex
+    from debugx.knowledge import VectorIndex
 
-    monkeypatch.setenv("IRONCLAD_DATABASE_URL", os.environ["IRONCLAD_TEST_POSTGRES"])
-    monkeypatch.setenv("IRONCLAD_EMBEDDING_DIMENSIONS", "3")
+    monkeypatch.setenv("DEBUGX_DATABASE_URL", os.environ["DEBUGX_TEST_POSTGRES"])
+    monkeypatch.setenv("DEBUGX_EMBEDDING_DIMENSIONS", "3")
     rid = uuid4().hex
     s = Store(tmp_path / "ignored.db")
     s.begin(rid, {"log": "fixture"})
@@ -42,7 +42,7 @@ def test_postgres_durability_and_vector_index(tmp_path, monkeypatch):
     with pytest.raises(psycopg.Error):
         s.db.execute("DELETE FROM events WHERE run_id=?", (rid,))
     index = VectorIndex()
-    monkeypatch.setattr("ironclad.knowledge.embed", lambda *args: [1.0, 0.0, 0.0])
+    monkeypatch.setattr("debugx.knowledge.embed", lambda *args: [1.0, 0.0, 0.0])
     count = index.index(Path("examples/broken_repo"), s)
     assert count >= 1
     assert index.search(Path("examples/broken_repo"), [1, 0, 0])
@@ -51,14 +51,14 @@ def test_postgres_durability_and_vector_index(tmp_path, monkeypatch):
 
 
 @pytest.mark.skipif(
-    not os.environ.get("IRONCLAD_TEST_REDIS"), reason="Ephemeral Redis not configured"
+    not os.environ.get("DEBUGX_TEST_REDIS"), reason="Ephemeral Redis not configured"
 )
 def test_live_redis_stream_relay():
     import redis
 
-    from ironclad.bus import RedisBus
+    from debugx.bus import RedisBus
 
-    client = redis.Redis.from_url(os.environ["IRONCLAD_TEST_REDIS"])
+    client = redis.Redis.from_url(os.environ["DEBUGX_TEST_REDIS"])
     rid = uuid4().hex
     event = Message(
         run_id=rid,
@@ -72,21 +72,21 @@ def test_live_redis_stream_relay():
     bus = RedisBus(client)
     bus.publish(event)
     bus.publish(event)
-    assert client.xlen("ironclad:run:" + rid) == 1
-    client.delete("ironclad:run:" + rid)
+    assert client.xlen("debugx:run:" + rid) == 1
+    client.delete("debugx:run:" + rid)
     client.close()
 
 
 @pytest.mark.skipif(
-    not os.environ.get("IRONCLAD_TEST_POSTGRES"),
+    not os.environ.get("DEBUGX_TEST_POSTGRES"),
     reason="Ephemeral PostgreSQL not configured",
 )
 def test_postgres_claim_and_fencing(tmp_path, monkeypatch):
     import time
 
-    from ironclad.store import LeaseLost
+    from debugx.store import LeaseLost
 
-    monkeypatch.setenv("IRONCLAD_DATABASE_URL", os.environ["IRONCLAD_TEST_POSTGRES"])
+    monkeypatch.setenv("DEBUGX_DATABASE_URL", os.environ["DEBUGX_TEST_POSTGRES"])
     rid = uuid4().hex
     first = Store(tmp_path / "unused.db")
     first.begin(rid, {"log": "lease fixture"})

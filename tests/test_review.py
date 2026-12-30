@@ -3,10 +3,10 @@ from uuid import uuid4
 
 import pytest
 
-from ironclad.fleet import Fleet
-from ironclad.review import Review
-from ironclad.schema import FleetPolicy, Verification
-from ironclad.store import Store
+from debugx.fleet import Fleet
+from debugx.review import Review
+from debugx.schema import FleetPolicy, Verification
+from debugx.store import Store
 
 
 class Verifier:
